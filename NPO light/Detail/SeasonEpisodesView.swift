@@ -47,7 +47,9 @@ private struct SeasonEpisodePreview: View {
     var body: some View {
         if let previewed = model.previewed {
             VStack(alignment: .leading, spacing: 32) {
-                EpisodePreview(episode: previewed, watched: model.watched(previewed.id))
+                EpisodePreview(episode: previewed,
+                               watched: model.watched(previewed.id),
+                               asksForImage: model.previewAsksForImage)
                 Text("Houd de selectieknop ingedrukt op een aflevering om hem voor later te bewaren.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -91,11 +93,15 @@ struct EpisodePreview: View {
     let episode: Playable
     var watched = SeriesDetailModel.Watched.notStarted
 
+    /// Not while focus is passing the episode on its way down the list: an
+    /// image already in memory is drawn all the same.
+    var asksForImage = true
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             // Small enough to leave the description room under it: at
             // 560 wide the image took the height and the text got one line.
-            ArtworkView(url: episode.artwork, size: .large)
+            ArtworkView(url: episode.artwork, size: .large, asks: asksForImage)
                 .frame(width: 448, height: 252)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             Text(verbatim: episode.title)

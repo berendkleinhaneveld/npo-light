@@ -74,6 +74,7 @@ struct NPOLightApp: App {
                                            catalogue: backend.catalogue,
                                            pins: backend.pins,
                                            watched: backend.watchedState,
+                                           clock: SystemClock(),
                                            mode: mode)
                      },
                      programmeModel: { [backend] programme, mode in

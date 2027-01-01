@@ -17,6 +17,10 @@ struct ArtworkView: View {
     let url: URL?
     var size = ArtworkSize.tile
 
+    /// Whether an image that is not in memory is asked for. A view that is
+    /// only passed says no, and draws what is there (see `RestingFocus`).
+    var asks = true
+
     @Environment(\.artwork) private var artwork
     @State private var loaded: Loaded?
 
@@ -27,13 +31,19 @@ struct ArtworkView: View {
         let image: CGImage
     }
 
+    /// What the view loads for: another address, or the leave to ask.
+    private struct Request: Hashable {
+        let url: URL?
+        let asks: Bool
+    }
+
     var body: some View {
         // The frame decides the size and the image fills it: an overlay takes
         // the size it is offered, where the image alone would take its own.
         Color.clear
             .overlay { content }
             .clipped()
-            .task(id: url) { await load() }
+            .task(id: Request(url: url, asks: asks)) { await load() }
             .accessibilityHidden(true)
     }
 
@@ -60,7 +70,7 @@ struct ArtworkView: View {
     }
 
     private func load() async {
-        guard let url, image == nil else { return }
+        guard asks, let url, image == nil else { return }
         // A failure leaves the placeholder, and the loader has logged it.
         // An image that arrived is kept even when this task was called off
         // meanwhile: it carries its address, so it is only ever drawn for
