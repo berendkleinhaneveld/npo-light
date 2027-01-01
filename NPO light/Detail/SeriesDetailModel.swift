@@ -69,6 +69,9 @@ final class SeriesDetailModel {
 
     private var focused: EpisodeID?
 
+    /// Which episode focus stayed on, for the preview's image.
+    let resting: RestingFocus
+
     /// The episode the series continues with, once one was played.
     private var upNext: Upcoming?
 
@@ -90,8 +93,14 @@ final class SeriesDetailModel {
     private let pins: any Pins
     private let watched: WatchedState
 
-    init(summary: SeriesSummary, catalogue: any Catalogue, pins: any Pins, watched: WatchedState, mode: Mode) {
+    init(summary: SeriesSummary,
+         catalogue: any Catalogue,
+         pins: any Pins,
+         watched: WatchedState,
+         clock: any Clocking = SystemClock(),
+         mode: Mode) {
         self.summary = summary
+        resting = RestingFocus(clock: clock)
         self.catalogue = catalogue
         self.pins = pins
         self.watched = watched
@@ -169,6 +178,14 @@ final class SeriesDetailModel {
     var previewed: Playable? {
         guard case .loaded(let list) = episodes else { return nil }
         return list.first { $0.id == focused } ?? list.first
+    }
+
+    /// Whether the preview asks for its episode's image: not while focus is
+    /// only passing the episode. The one a season opens on has not been
+    /// passed by anything.
+    var previewAsksForImage: Bool {
+        guard let previewed else { return false }
+        return previewed.id != focused || resting.rested == previewed.id
     }
 
     /// Fetches the series and opens the season that holds the episode the
@@ -338,6 +355,7 @@ final class SeriesDetailModel {
     /// An episode in the list took focus.
     func focus(_ episode: EpisodeID) {
         focused = episode
+        resting.move(to: episode)
     }
 
     /// The season as it was seen before is shown at once, and NPO is asked

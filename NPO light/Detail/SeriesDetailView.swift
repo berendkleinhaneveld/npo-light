@@ -26,6 +26,10 @@ struct SeriesDetailView: View {
     let play: (PlayRequest) -> Void
 
     @State private var scroll = ScrollPosition(idType: Part.self)
+
+    /// Which of the two screens the page is on. Never read by `body`: a body
+    /// that depended on it was evaluated again at the moment the page began
+    /// to move, and every episode row of the season with it.
     @State private var isBrowsing = false
 
     var body: some View {
@@ -39,7 +43,7 @@ struct SeriesDetailView: View {
                            isPinned: model.isPinned,
                            play: playPrimary,
                            togglePin: { Task { await model.togglePin() } },
-                           focused: { isBrowsing = false })
+                           focused: { browse(false) })
                     .id(Part.hero)
                 seasons
                     .id(Part.seasons)
@@ -51,11 +55,6 @@ struct SeriesDetailView: View {
         // itself the system also scrolls for whatever has focus, which moved
         // the seasons down again when focus went along the picker.
         .scrollDisabled(true)
-        .onChange(of: isBrowsing) { _, isBrowsing in
-            withAnimation {
-                scroll.scrollTo(id: isBrowsing ? Part.seasons : Part.hero, anchor: .top)
-            }
-        }
         .background(Color.black)
         .ignoresSafeArea()
         .task { await model.load() }
@@ -78,6 +77,16 @@ struct SeriesDetailView: View {
         .containerRelativeFrame(.vertical, alignment: .top)
     }
 
+    /// Moves the page to the seasons, or back to the image, when focus has
+    /// gone from one to the other.
+    private func browse(_ browsing: Bool) {
+        guard browsing != isBrowsing else { return }
+        isBrowsing = browsing
+        withAnimation {
+            scroll.scrollTo(id: browsing ? Part.seasons : Part.hero, anchor: .top)
+        }
+    }
+
     private func playPrimary() {
         guard let primary = model.primary else { return }
         play(model.request(for: primary.episode, in: primary.season))
@@ -95,12 +104,12 @@ struct SeriesDetailView: View {
                 .frame(maxWidth: .infinity)
         case .loaded:
             SeasonPicker(seasons: model.pickerSeasons, shown: model.shownSeason) {
-                isBrowsing = true
+                browse(true)
                 return model.pickerFocusMoved(to: $0, from: $1)
             }
             SeasonEpisodesView(model: model,
                                play: { play(model.request(for: $0)) },
-                               focusEntered: { isBrowsing = true })
+                               focusEntered: { browse(true) })
                 // A list of its own for each season. When a season already
                 // fetched replaced another in the same list, focus went to
                 // rows that were no longer drawn: nothing was highlighted
